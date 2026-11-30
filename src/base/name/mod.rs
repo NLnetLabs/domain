@@ -105,6 +105,7 @@ pub use self::relative::{
     NameIter, RelativeFromStrError, RelativeName, RelativeNameError,
     StripSuffixError,
 };
+pub(crate) use self::traits::WithTrailingDot;
 pub use self::traits::{FlattenInto, ToLabelIter, ToName, ToRelativeName};
 pub use self::uncertain::UncertainName;
 

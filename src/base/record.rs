@@ -17,7 +17,7 @@
 
 use super::cmp::CanonicalOrd;
 use super::iana::{Class, Rtype};
-use super::name::{FlattenInto, ParsedName, ToName};
+use super::name::{FlattenInto, ParsedName, ToName, WithTrailingDot};
 use super::rdata::{
     ComposeRecordData, ParseAnyRecordData, ParseRecordData, RecordData,
 };
@@ -416,8 +416,8 @@ where
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{}. {} {} {} {}",
-            self.owner,
+            "{} {} {} {} {}",
+            WithTrailingDot(&self.owner),
             self.ttl.as_secs(),
             self.class,
             self.data.rtype(),
@@ -1659,6 +1659,36 @@ impl From<Ttl> for Duration {
 
 #[cfg(test)]
 mod test {
+    #[test]
+    #[cfg(feature = "std")]
+    fn display_root_name() {
+        use super::*;
+        use crate::base::iana::Class;
+        use crate::base::name::{Name, RelativeName};
+        use crate::rdata::Ns;
+        use alloc::string::ToString;
+        use core::str::FromStr;
+
+        let root = Name::root_vec();
+        let record = Record::new(
+            RelativeName::empty_vec().chain(root.clone()).unwrap(),
+            Class::IN,
+            Ttl::from_secs(60),
+            Ns::new(root.clone()),
+        );
+        assert_eq!(record.to_string(), ". 60 IN NS .");
+
+        let name =
+            Name::<alloc::vec::Vec<u8>>::from_str("example.com").unwrap();
+        let record = Record::new(
+            name.clone(),
+            Class::IN,
+            Ttl::from_secs(60),
+            Ns::new(name),
+        );
+        assert_eq!(record.to_string(), "example.com. 60 IN NS example.com.");
+    }
+
     #[test]
     #[cfg(feature = "bytes")]
     fn ds_octets_into() {
