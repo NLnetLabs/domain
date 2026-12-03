@@ -12,6 +12,12 @@ Bug fixes
 
 Other changes
 
+Documentation
+
+* Mention `domain-kmip` as an extra crypto backend. ([#766])
+
+[#766]: https://github.com/NLnetLabs/domain/pull/766
+
 
 # 0.13.1
 
