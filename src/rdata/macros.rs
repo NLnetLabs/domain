@@ -1337,7 +1337,11 @@ macro_rules! name_type_base {
 
         impl<N: fmt::Display> fmt::Display for $target<N> {
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                write!(f, "{}.", self.$field)
+                write!(
+                    f,
+                    "{}",
+                    crate::base::name::WithTrailingDot(&self.$field)
+                )
             }
         }
 
