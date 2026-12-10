@@ -485,10 +485,10 @@ fn parse_section<Lines: Iterator<Item = String>>(
                     && (clean_line == HEX_EDNSDATA_BEGIN
                         || clean_line == HEX_EDNSDATA_REPLACEMENT_BEGIN)
                 {
-                    let replacement =
+                    let is_replacement_block =
                         clean_line == HEX_EDNSDATA_REPLACEMENT_BEGIN;
-                    let opener = clean_line;
-                    let expected_closer = if replacement {
+                    let hexdata_opener = clean_line;
+                    let expected_closer = if is_replacement_block {
                         HEX_EDNSDATA_REPLACEMENT_END
                     } else {
                         HEX_EDNSDATA_END
@@ -504,7 +504,7 @@ fn parse_section<Lines: Iterator<Item = String>>(
                         {
                             if clean_line != expected_closer {
                                 panic!(
-                                    "Found '{clean_line}' after '{opener}' (expected '{expected_closer}')"
+                                    "Found '{clean_line}' after '{hexdata_opener}' (expected '{expected_closer}')"
                                 );
                             }
                             break;
@@ -514,17 +514,12 @@ fn parse_section<Lines: Iterator<Item = String>>(
                         let edns_line_bytes = base16::decode_vec(&clean_line)
                             .map_err(|err| format!("Hex decoding failure of HEX_EDNSDATA line '{clean_line}': {err}"))
                             .unwrap();
-                        if replacement {
-                            sections
-                                .additional
-                                .edns_replacement_bytes
-                                .extend(edns_line_bytes);
+                        let section_to_extend = if is_replacement_block {
+                            &mut sections.additional.edns_replacement_bytes
                         } else {
-                            sections
-                                .additional
-                                .edns_bytes
-                                .extend(edns_line_bytes);
-                        }
+                            &mut sections.additional.edns_bytes
+                        };
+                        section_to_extend.extend(edns_line_bytes);
                     }
                 } else if clean_line.starts_with("$ORIGIN") {
                     if let Some((_, new_origin)) = clean_line.split_once(' ')
