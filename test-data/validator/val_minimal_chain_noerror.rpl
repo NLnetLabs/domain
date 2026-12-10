@@ -23,8 +23,8 @@ SECTION QUESTION
 ENTRY_END
 
 ENTRY_BEGIN
-MATCH opcode qtype qname ednsdata
-ADJUST copy_id
+MATCH opcode qtype qname ednsdata_partial
+ADJUST copy_id replace_ednsdata
 REPLY QR RD NOERROR
 SECTION QUESTION
 www.example.com.				IN      A
@@ -54,9 +54,12 @@ HEX_EDNSDATA_BEGIN
 00 0d	; Opcode 13 (CHAIN)
 00 01	; Length 1
 00
-00 0b	; Opcode 11 (keepalive)
-00 00	; Length 0
 HEX_EDNSDATA_END
+HEX_EDNSDATA_REPLACEMENT_BEGIN
+00 0d	; Opcode 13 (CHAIN)
+00 0d	; Length 13
+07 65 78 61 6d 70 6c 65 03 63 6f 6d 00 ; example.com.
+HEX_EDNSDATA_REPLACEMENT_END
 ENTRY_END
 RANGE_END
 
