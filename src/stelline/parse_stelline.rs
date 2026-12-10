@@ -47,6 +47,8 @@ const STEP_TYPE_CHECK_TEMPFILE: &str = "CHECK_TEMPFILE";
 const STEP_TYPE_ASSIGN: &str = "ASSIGN";
 const HEX_EDNSDATA_BEGIN: &str = "HEX_EDNSDATA_BEGIN";
 const HEX_EDNSDATA_END: &str = "HEX_EDNSDATA_END";
+const HEX_EDNSDATA_REPLACEMENT_BEGIN: &str = "HEX_EDNSDATA_REPLACEMENT_BEGIN";
+const HEX_EDNSDATA_REPLACEMENT_END: &str = "HEX_EDNSDATA_REPLACEMENT_END";
 
 /// A section in a DNS message
 #[derive(PartialEq, Eq)]
@@ -406,6 +408,7 @@ fn parse_entry<Lines: Iterator<Item = String>>(l: &mut Lines) -> Entry {
 pub struct AdditionalSection {
     pub zone_entries: Vec<ZonefileEntry>,
     pub edns_bytes: Vec<u8>,
+    pub edns_replacement_bytes: Vec<u8>,
 }
 
 #[derive(Clone, Debug)]
@@ -479,15 +482,31 @@ fn parse_section<Lines: Iterator<Item = String>>(
             }
             Section::Answer | Section::Authority | Section::Additional => {
                 if section == Section::Additional
-                    && clean_line == HEX_EDNSDATA_BEGIN
+                    && (clean_line == HEX_EDNSDATA_BEGIN
+                        || clean_line == HEX_EDNSDATA_REPLACEMENT_BEGIN)
                 {
+                    let replacement =
+                        clean_line == HEX_EDNSDATA_REPLACEMENT_BEGIN;
+                    let opener = clean_line;
+                    let expected_closer = if replacement {
+                        HEX_EDNSDATA_REPLACEMENT_END
+                    } else {
+                        HEX_EDNSDATA_END
+                    };
                     loop {
                         let line = l.next().unwrap();
                         let clean_line = remove_comment(line.as_ref()).trim();
                         if clean_line.is_empty() {
                             continue;
                         }
-                        if clean_line == HEX_EDNSDATA_END {
+                        if clean_line == HEX_EDNSDATA_END
+                            || clean_line == HEX_EDNSDATA_REPLACEMENT_END
+                        {
+                            if clean_line != expected_closer {
+                                panic!(
+                                    "Found '{clean_line}' after '{opener}' (expected '{expected_closer}')"
+                                );
+                            }
                             break;
                         }
                         let clean_line = clean_line
@@ -495,10 +514,17 @@ fn parse_section<Lines: Iterator<Item = String>>(
                         let edns_line_bytes = base16::decode_vec(&clean_line)
                             .map_err(|err| format!("Hex decoding failure of HEX_EDNSDATA line '{clean_line}': {err}"))
                             .unwrap();
-                        sections
-                            .additional
-                            .edns_bytes
-                            .extend(edns_line_bytes);
+                        if replacement {
+                            sections
+                                .additional
+                                .edns_replacement_bytes
+                                .extend(edns_line_bytes);
+                        } else {
+                            sections
+                                .additional
+                                .edns_bytes
+                                .extend(edns_line_bytes);
+                        }
                     }
                 } else if clean_line.starts_with("$ORIGIN") {
                     if let Some((_, new_origin)) = clean_line.split_once(' ')
@@ -564,6 +590,7 @@ pub struct Matches {
     pub udp: bool,
     pub server_cookie: bool,
     pub edns_data: bool,
+    pub edns_data_partial: bool,
     pub mock_client: bool,
     pub conn_closed: bool,
     pub extra_packets: bool,
@@ -595,6 +622,7 @@ fn parse_match(tokens: SplitWhitespace<'_>) -> Matches {
             "UDP" => matches.tcp = false,
             "server_cookie" => matches.server_cookie = true,
             "ednsdata" => matches.edns_data = true,
+            "ednsdata_partial" => matches.edns_data_partial = true,
             "MOCK_CLIENT" => matches.mock_client = true,
             "CONNECTION_CLOSED" => matches.conn_closed = true,
             "EXTRA_PACKETS" => matches.extra_packets = true,
@@ -613,6 +641,7 @@ fn parse_match(tokens: SplitWhitespace<'_>) -> Matches {
 pub struct Adjust {
     pub copy_id: bool,
     pub copy_query: bool,
+    pub replace_ednsdata: bool,
 }
 
 fn parse_adjust(tokens: SplitWhitespace<'_>) -> Adjust {
@@ -622,6 +651,7 @@ fn parse_adjust(tokens: SplitWhitespace<'_>) -> Adjust {
         match token {
             "copy_id" => adjust.copy_id = true,
             "copy_query" => adjust.copy_query = true,
+            "replace_ednsdata" => adjust.replace_ednsdata = true,
             token => {
                 println!("should handle adjust {token:?}");
                 todo!();
