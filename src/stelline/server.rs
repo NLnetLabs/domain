@@ -140,8 +140,10 @@ where
         || entry.adjust.replace_ednsdata
         || reply.rcode.is_some_and(|rcode| rcode.is_ext());
 
-    if !needs_opt && let Some(rcode) = reply.rcode {
-        header.set_rcode(rcode.rcode());
+    if !needs_opt {
+        if let Some(rcode) = reply.rcode {
+            header.set_rcode(rcode.rcode());
+        }
     }
 
     if needs_opt {
