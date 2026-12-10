@@ -485,8 +485,6 @@ impl WriteNode {
         before: Option<SharedRrset>,
         after: Option<SharedRrset>,
     ) {
-        std::dbg!(&before);
-        std::dbg!(&after);
         let Some(diff) = &self.diff else { return };
 
         let mut added: Option<SharedRrset> = None;
