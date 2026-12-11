@@ -1285,7 +1285,6 @@ mod tests {
                         .limit_to::<ZoneRecordData<_, _>>();
                     for rdata in rdatas {
                         let rec = authority.next().unwrap().unwrap();
-                        std::dbg!(&rec);
                         let data = rec.into_data();
                         assert_eq!(data, **rdata);
                     }

@@ -9,7 +9,6 @@ use core::net::IpAddr;
 use core::pin::Pin;
 use core::time::Duration;
 use std::collections::HashMap;
-use std::dbg;
 use std::sync::Mutex;
 
 use bytes::Bytes;
@@ -643,7 +642,7 @@ async fn get_next_response(
     if let Err(Error::StreamReceiveError | Error::ConnectionClosed) = resp {
         Ok(None)
     } else {
-        dbg!(resp.map_err(StellineErrorCause::ClientError))
+        resp.map_err(StellineErrorCause::ClientError)
     }
 }
 
