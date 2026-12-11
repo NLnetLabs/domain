@@ -8,6 +8,9 @@ New
 
 Improvements
 
+* stelline: add ADJUST replace_ednsdata and MATCH ednsdata_partial ([#772]
+  by [@ensensar])
+
 Bug fixes
 
 Other changes
@@ -17,7 +20,8 @@ Documentation
 * Mention `domain-kmip` as an extra crypto backend. ([#766])
 
 [#766]: https://github.com/NLnetLabs/domain/pull/766
-
+[#772]: https://github.com/NLnetLabs/domain/pull/772
+[@esensar]: https://github.com/esensar
 
 # 0.13.1
 
