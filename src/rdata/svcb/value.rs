@@ -984,7 +984,7 @@ impl ComposeSvcParamValue for NoDefaultAlpn {
 
 impl fmt::Display for NoDefaultAlpn {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("nodefaultalpn")
+        f.write_str("no-default-alpn")
     }
 }
 

@@ -1313,7 +1313,7 @@ mod test {
         alpn_builder.push("h3-19").unwrap();
         assert_eq!("alpn=h2,h3-19", format!("{}", alpn_builder.freeze()));
 
-        assert_eq!("nodefaultalpn", format!("{}", value::NoDefaultAlpn));
+        assert_eq!("no-default-alpn", format!("{}", value::NoDefaultAlpn));
 
         assert_eq!(
             "ech",
