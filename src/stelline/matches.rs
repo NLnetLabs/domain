@@ -2,7 +2,7 @@ use tracing::trace;
 
 use super::parse_stelline::{Entry, Matches};
 use crate::base::iana::{Opcode, Rtype};
-use crate::base::opt::Opt;
+use crate::base::opt::{Opt, UnknownOptData};
 use crate::base::{Message, ParsedName, ParsedRecord, RecordSection};
 use crate::dep::octseq::Octets;
 use crate::rdata::ZoneRecordData;
@@ -84,7 +84,7 @@ impl Entry {
         &self,
         msg: &Message<Octs>,
     ) -> Result<(), DidNotMatch> {
-        if self.matches.edns_data {
+        if self.matches.edns_data || self.matches.edns_data_partial {
             let data = &self.sections.additional.edns_bytes;
             let opt = Opt::from_slice(data).unwrap();
 
@@ -94,8 +94,27 @@ impl Entry {
             };
 
             trace!("matching {:?} with {:?}", msg_opt.opt(), opt);
-            if msg_opt.opt() != opt {
+            if self.matches.edns_data && msg_opt.opt() != opt {
                 return Err(DidNotMatch);
+            }
+            if self.matches.edns_data_partial {
+                for required in opt.iter::<UnknownOptData<_>>() {
+                    let required = required.map_err(|e| {
+                        trace!("match_msg: invalid EDNS data: {e}");
+                        DidNotMatch
+                    })?;
+                    if !msg_opt
+                        .opt()
+                        .iter::<UnknownOptData<_>>()
+                        .filter_map(|r| r.ok())
+                        .any(|option| {
+                            required.code() == option.code()
+                                && required.as_slice() == option.as_slice()
+                        })
+                    {
+                        return Err(DidNotMatch);
+                    }
+                }
             }
         }
         Ok(())

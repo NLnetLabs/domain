@@ -6,6 +6,7 @@ use tracing::trace;
 
 use crate::base::iana::Opcode;
 use crate::base::message_builder::AdditionalBuilder;
+use crate::base::opt::{Opt, UnknownOptData};
 use crate::base::wire::Composer;
 use crate::base::{Message, MessageBuilder};
 use crate::dep::octseq::Octets;
@@ -135,26 +136,36 @@ where
         todo!();
     }
 
-    // Assume there is no existing Opt record.
-    if reply.fl_do {
+    let needs_opt = reply.fl_do
+        || entry.adjust.replace_ednsdata
+        || reply.rcode.is_some_and(|rcode| rcode.is_ext());
+
+    if !needs_opt {
+        if let Some(rcode) = reply.rcode {
+            header.set_rcode(rcode.rcode());
+        }
+    }
+
+    if needs_opt {
         msg.opt(|o| {
+            if entry.adjust.replace_ednsdata {
+                let replacement_opt = Opt::from_octets(
+                    &sections.additional.edns_replacement_bytes,
+                )
+                .unwrap();
+                for opt in replacement_opt.iter::<UnknownOptData<_>>() {
+                    let opt = opt.expect("invalid replacement EDNS data");
+                    o.push(&opt).unwrap();
+                }
+            }
             o.set_dnssec_ok(reply.fl_do);
             if let Some(rcode) = reply.rcode {
                 o.set_rcode(rcode);
             }
             Ok(())
         })
-        .unwrap()
-    } else if let Some(rcode) = reply.rcode {
-        if rcode.is_ext() {
-            msg.opt(|o| {
-                o.set_rcode(rcode);
-                Ok(())
-            })
-            .unwrap();
-        } else {
-            header.set_rcode(rcode.rcode());
-        }
+        .unwrap();
     }
+
     msg
 }

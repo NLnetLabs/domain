@@ -104,12 +104,34 @@ There are two other sections in an entry, which are only relevant to ranges (see
 - Protocol: `TCP`, `UDP`
 - `server_cookie`
 - `ednsdata`
+- `ednsdata_partial`
 - `MOCK_CLIENT`
 - `CONNECTION_CLOSED`
 - `EXTRA_PACKETS`
 - `ANY_ANSWER`
 
-The `ADJUST` directive specifies which parts of the incoming message should be changed before sending. The possible values are `copy_id` and `copy_query`.
+The `ADJUST` directive specifies which parts of the incoming message should be changed before sending. The possible values are `copy_id`, `copy_query` and `replace_ednsdata`.
+
+#### EDNS data
+
+The additional `SECTION` also supports a special ednsdata section, containing hex encoded edns data bytes:
+
+```rpl
+SECTION ADDITIONAL
+HEX_EDNSDATA_BEGIN
+00 0b ; Opcode 11 (keepalive)
+00 00 ; Length 0
+HEX_EDNSDATA_END
+```
+
+If `replace_ednsdata` `ADJUST` directive is used, data is taken from another ednsdata section:
+```rpl
+SECTION ADDITIONAL
+HEX_EDNSDATA_REPLACEMENT_BEGIN
+00 0b ; Opcode 11 (keepalive)
+00 00 ; Length 0
+HEX_EDNSDATA_REPLACEMENT_END
+```
 
 ### Ranges
 
