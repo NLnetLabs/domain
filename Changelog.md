@@ -9,7 +9,7 @@ New
 Improvements
 
 * stelline: add ADJUST replace_ednsdata and MATCH ednsdata_partial ([#772]
-  by [@ensensar])
+  by [@esensar])
 * client support for RFC 7901 (CHAIN Query Requests in DNS) ([#755] by
   [@esensar])
 
