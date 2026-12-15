@@ -614,3 +614,50 @@ pub trait FlattenInto<Target>: Sized {
         infallible(self.try_flatten_into())
     }
 }
+
+//------------ WithTrailingDot -----------------------------------------------
+
+/// Displays a name followed by a dot, unless the name already displays as
+/// the root name `"."`.
+pub(crate) struct WithTrailingDot<'a, T: ?Sized>(pub &'a T);
+
+impl<T: fmt::Display + ?Sized> fmt::Display for WithTrailingDot<'_, T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        #[derive(PartialEq)]
+        enum Written {
+            Nothing,
+            Dot,
+            Other,
+        }
+
+        struct Tracker<'a, 'b> {
+            f: &'a mut fmt::Formatter<'b>,
+            written: Written,
+        }
+
+        impl fmt::Write for Tracker<'_, '_> {
+            fn write_str(&mut self, s: &str) -> fmt::Result {
+                if !s.is_empty() {
+                    self.written =
+                        if self.written == Written::Nothing && s == "." {
+                            Written::Dot
+                        } else {
+                            Written::Other
+                        };
+                }
+                self.f.write_str(s)
+            }
+        }
+
+        let mut tracker = Tracker {
+            f,
+            written: Written::Nothing,
+        };
+        fmt::write(&mut tracker, format_args!("{}", self.0))?;
+        if tracker.written == Written::Dot {
+            Ok(())
+        } else {
+            tracker.f.write_str(".")
+        }
+    }
+}
